@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Allocation Method Simulator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .results {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 5px;
+            border-left: 3px solid #667eea;
+        }
+
+        .result-success {
+            border-left-color: #28a745;
+        }
+
+        .result-error {
+            border-left-color: #dc3545;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .comparison-table th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+
+        .comparison-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .files-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .file-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .file-item button {
+            width: auto;
+            padding: 5px 15px;
+            margin: 0;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📁 File Allocation Method Simulator</h1>
+            <p class="subtitle">Compare Contiguous, Linked, and Indexed Allocation Methods</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Control Panel -->
+            <div class="card">
+                <h2>⚙️ Control Panel</h2>
+                
+                <div class="form-group">
+                    <label>Disk Size (blocks):</label>
+                    <input type="number" id="diskSize" value="1000" min="100" max="10000">
+                    <button class="btn-secondary" onclick="initSimulator()">Initialize Simulator</button>
+                </div>
+
+                <div class="form-group">
+                    <label>File Name:</label>
+                    <input type="text" id="filename" placeholder="e.g., document.txt">
+                </div>
+
+                <div class="form-group">
+                    <label>File Size (blocks):</label>
+                    <input type="number" id="fileSize" placeholder="e.g., 100" min="1">
+                </div>
+
+                <button onclick="allocateFile()">Allocate File</button>
+                <button class="btn-danger" onclick="resetSimulator()">Reset Simulator</button>
+            </div>
+
+            <!-- Statistics -->
+            <div class="card">
+                <h2>📊 Statistics</h2>
+                <div class="loading" id="loadingStats">Loading...</div>
+                <div class="stats-grid" id="statsGrid">
+                    <!-- Stats will be populated here -->
+                </div>
+                <button class="btn-success" onclick="loadStatistics()">Refresh Statistics</button>
+            </div>
+
+            <!-- File Management -->
+            <div class="card">
+                <h2>📂 Allocated Files</h2>
+                <div id="filesList">
+                    <p style="color: #666; text-align: center; padding: 20px;">No files allocated yet</p>
+                </div>
+            </div>
+
+            <!-- Access Time Test -->
+            <div class="card">
+                <h2>⏱️ Access Time Test</h2>
+                <div class="form-group">
+                    <label>File Name:</label>
+                    <input type="text" id="accessFilename" placeholder="e.g., document.txt">
+                </div>
+                <div class="form-group">
+                    <label>Block Number:</label>
+                    <input type="number" id="blockNumber" placeholder="e.g., 0" min="0">
+                </div>
+                <button onclick="testAccess()">Test Access Time</button>
+                <div id="accessResults"></div>
+            </div>
+
+            <!-- Comparison Charts -->
+            <div class="card full-width">
+                <h2>📈 Comparison Charts</h2>
+                <div class="chart-container">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+                <button class="btn-success" onclick="updateCharts()">Update Charts</button>
+            </div>
+
+            <!-- Detailed Comparison -->
+            <div class="card full-width">
+                <h2>🔍 Detailed Comparison</h2>
+                <div id="comparisonTable"></div>
+                <button class="btn-success" onclick="loadComparison()">Load Comparison</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let comparisonChart = null;
+        const API_BASE = '';
+
+        // Initialize on page load
+        window.onload = function() {
+            initSimulator();
+            loadStatistics();
+            loadComparison();
+        };
+
+        async function initSimulator() {
+            const diskSize = parseInt(document.getElementById('diskSize').value);
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/init`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ disk_size: diskSize })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    alert('Simulator initialized successfully!');
+                    loadStatistics();
+                }
+            } catch (error) {
+                alert('Error initializing simulator: ' + error.message);
+            }
+        }
+
+        async function allocateFile() {
+            const filename = document.getElementById('filename').value.trim();
+            const size = parseInt(document.getElementById('fileSize').value);
+
+            if (!filename || !size || size <= 0) {
+                alert('Please enter a valid filename and size');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/allocate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ filename, size })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Show results
+                    let resultsHtml = '<div class="results"><h3>Allocation Results:</h3>';
+                    for (const [method, result] of Object.entries(data.results)) {
+                        const statusClass = result.success ? 'result-success' : 'result-error';
+                        resultsHtml += `
+                            <div class="result-item ${statusClass}">
+                                <strong>${method.toUpperCase()}:</strong> 
+                                ${result.success ? 
+                                    `✓ Allocated at block ${result.start_block} (${result.blocks.length} blocks, Frag: ${result.fragmentation.toFixed(2)}%)` : 
+                                    `✗ ${result.message}`}
+                            </div>
+                        `;
+                    }
+                    resultsHtml += '</div>';
+                    
+                    // Insert results temporarily
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = resultsHtml;
+                    document.querySelector('.card h2').after(tempDiv);
+                    setTimeout(() => tempDiv.remove(), 5000);
+                    
+                    // Clear form
+                    document.getElementById('filename').value = '';
+                    document.getElementById('fileSize').value = '';
+                    
+                    // Refresh statistics and files
+                    loadStatistics();
+                } else {
+                    alert('Allocation failed: ' + data.message);
+                }
+            } catch (error) {
+                alert('Error allocating file: ' + error.message);
+            }
+        }
+
+        async function loadStatistics() {
+            try {
+                const response = await fetch(`${API_BASE}/api/statistics`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Update stats grid
+                    const statsGrid = document.getElementById('statsGrid');
+                    statsGrid.innerHTML = '';
+                    
+                    for (const [method, stats] of Object.entries(data.statistics)) {
+                        const statCard = document.createElement('div');
+                        statCard.className = 'stat-card';
+                        statCard.innerHTML = `
+                            <h3>${method.toUpperCase()}</h3>
+                            <div class="stat-value">${stats.utilization.toFixed(1)}%</div>
+                            <div class="stat-label">Utilization</div>
+                            <div style="margin-top: 10px; font-size: 0.9em;">
+                                Frag: ${stats.fragmentation.toFixed(1)}% | Files: ${stats.file_count}
+                            </div>
+                        `;
+                        statsGrid.appendChild(statCard);
+                    }
+                    
+                    // Update files list
+                    updateFilesList(data.files);
+                    
+                    // Update charts
+                    updateCharts(data.statistics);
+                }
+            } catch (error) {
+                console.error('Error loading statistics:', error);
+            }
+        }
+
+        function updateFilesList(files) {
+            const filesList = document.getElementById('filesList');
+            
+            // Get unique files across all methods
+            const allFiles = new Set();
+            for (const fileList of Object.values(files)) {
+                fileList.forEach(file => allFiles.add(file.name));
+            }
+            
+            if (allFiles.size === 0) {
+                filesList.innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">No files allocated yet</p>';
+                return;
+            }
+            
+            let html = '<div class="files-list">';
+            for (const filename of allFiles) {
+                html += `
+                    <div class="file-item">
+                        <div>
+                            <strong>${filename}</strong>
+                            <span style="color: #666; margin-left: 10px;">
+                                ${files.contiguous.find(f => f.name === filename)?.size || 
+                                  files.linked.find(f => f.name === filename)?.size || 
+                                  files.indexed.find(f => f.name === filename)?.size || 0} blocks
+                            </span>
+                        </div>
+                        <button class="btn-danger" onclick="deallocateFile('${filename}')">Remove</button>
+                    </div>
+                `;
+            }
+            html += '</div>';
+            filesList.innerHTML = html;
+        }
+
+        async function deallocateFile(filename) {
+            if (!confirm(`Are you sure you want to deallocate "${filename}"?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/deallocate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ filename })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('File deallocated successfully!');
+                    loadStatistics();
+                } else {
+                    alert('Deallocation failed: ' + data.message);
+                }
+            } catch (error) {
+                alert('Error deallocating file: ' + error.message);
+            }
+        }
+
+        async function testAccess() {
+            const filename = document.getElementById('accessFilename').value.trim();
+            const blockNumber = parseInt(document.getElementById('blockNumber').value);
+
+            if (!filename || blockNumber === undefined || blockNumber < 0) {
+                alert('Please enter a valid filename and block number');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/access`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ filename, block_number: blockNumber })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    let html = '<div class="results"><h3>Access Time Results:</h3>';
+                    for (const [method, result] of Object.entries(data.results)) {
+                        if (result.success) {
+                            html += `
+                                <div class="result-item result-success">
+                                    <strong>${method.toUpperCase()}:</strong> 
+                                    ${result.access_time.toFixed(3)} ms
+                                </div>
+                            `;
+                        } else {
+                            html += `
+                                <div class="result-item result-error">
+                                    <strong>${method.toUpperCase()}:</strong> 
+                                    File/block not found
+                                </div>
+                            `;
+                        }
+                    }
+                    html += '</div>';
+                    document.getElementById('accessResults').innerHTML = html;
+                } else {
+                    alert('Access test failed: ' + data.message);
+                }
+            } catch (error) {
+                alert('Error testing access: ' + error.message);
+            }
+        }
+
+        function updateCharts(statistics) {
+            if (!statistics) {
+                // Fetch statistics if not provided
+                fetch(`${API_BASE}/api/statistics`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            updateCharts(data.statistics);
+                        }
+                    });
+                return;
+            }
+
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+            
+            const methods = Object.keys(statistics);
+            const utilization = methods.map(m => statistics[m].utilization);
+            const fragmentation = methods.map(m => statistics[m].fragmentation);
+            const efficiency = methods.map(m => statistics[m].utilization - statistics[m].fragmentation);
+
+            if (comparisonChart) {
+                comparisonChart.destroy();
+            }
+
+            comparisonChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: methods.map(m => m.toUpperCase()),
+                    datasets: [
+                        {
+                            label: 'Utilization (%)',
+                            data: utilization,
+                            backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                            borderColor: 'rgba(102, 126, 234, 1)',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Fragmentation (%)',
+                            data: fragmentation,
+                            backgroundColor: 'rgba(245, 87, 108, 0.8)',
+                            borderColor: 'rgba(245, 87, 108, 1)',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Efficiency (%)',
+                            data: efficiency,
+                            backgroundColor: 'rgba(67, 233, 123, 0.8)',
+                            borderColor: 'rgba(67, 233, 123, 1)',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        async function loadComparison() {
+            try {
+                const response = await fetch(`${API_BASE}/api/compare`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Create comparison table
+                    fetch(`${API_BASE}/api/statistics`)
+                        .then(r => r.json())
+                        .then(statData => {
+                            if (statData.success) {
+                                const stats = statData.statistics;
+                                let html = '<table class="comparison-table">';
+                                html += '<tr><th>Metric</th><th>Contiguous</th><th>Linked</th><th>Indexed</th></tr>';
+                                
+                                const metrics = [
+                                    ['Utilization (%)', 'utilization'],
+                                    ['Fragmentation (%)', 'fragmentation'],
+                                    ['Efficiency (%)', (m) => stats[m].utilization - stats[m].fragmentation],
+                                    ['Allocated Blocks', 'allocated_blocks'],
+                                    ['Free Blocks', 'free_blocks'],
+                                    ['File Count', 'file_count']
+                                ];
+                                
+                                metrics.forEach(([label, key]) => {
+                                    html += '<tr>';
+                                    html += `<td><strong>${label}</strong></td>`;
+                                    ['contiguous', 'linked', 'indexed'].forEach(method => {
+                                        const value = typeof key === 'function' ? key(method) : stats[method][key];
+                                        const formatted = typeof value === 'number' && value < 100 ? value.toFixed(2) : value;
+                                        html += `<td>${formatted}</td>`;
+                                    });
+                                    html += '</tr>';
+                                });
+                                
+                                html += '</table>';
+                                document.getElementById('comparisonTable').innerHTML = html;
+                            }
+                        });
+                }
+            } catch (error) {
+                console.error('Error loading comparison:', error);
+            }
+        }
+
+        async function resetSimulator() {
+            if (!confirm('Are you sure you want to reset the simulator? All files will be deallocated.')) {
+                return;
+            }
+
+            try {
+                const diskSize = parseInt(document.getElementById('diskSize').value);
+                const response = await fetch(`${API_BASE}/api/reset`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ disk_size: diskSize })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Simulator reset successfully!');
+                    loadStatistics();
+                    loadComparison();
+                    document.getElementById('filesList').innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">No files allocated yet</p>';
+                }
+            } catch (error) {
+                alert('Error resetting simulator: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
