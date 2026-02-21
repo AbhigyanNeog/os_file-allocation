@@ -249,6 +249,26 @@
             display: block;
         }
 
+        #fileInput {
+            display: none;
+        }
+
+        #selectedFileName {
+            transition: all 0.3s ease;
+            word-break: break-all;
+        }
+
+        .file-select-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .file-select-container button {
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
         @media (max-width: 1200px) {
             .main-content {
                 grid-template-columns: 1fr;
@@ -279,13 +299,40 @@
                 </div>
 
                 <div class="form-group">
+                    <label>Block Size (bytes):</label>
+                    <select id="blockSize" onchange="updateBlockSize()">
+                        <option value="256">256 bytes</option>
+                        <option value="512" selected>512 bytes (default)</option>
+                        <option value="1024">1 KB</option>
+                        <option value="2048">2 KB</option>
+                        <option value="4096">4 KB</option>
+                    </select>
+                    <small style="color: #666; margin-top: 5px; display: block;">Used to calculate blocks from file size</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Select File from Computer:</label>
+                    <input type="file" id="fileInput" onchange="handleFileSelect(event)">
+                    <div class="file-select-container">
+                        <button type="button" onclick="document.getElementById('fileInput').click()" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); width: auto; margin: 0;">
+                            📁 Browse Files
+                        </button>
+                        <span id="selectedFileName" style="padding: 12px; color: #666; flex: 1; border: 2px solid #ddd; border-radius: 8px; background: #f8f9fa; min-height: 20px; display: flex; align-items: center;">
+                            No file selected
+                        </span>
+                    </div>
+                    <small style="color: #666; margin-top: 5px; display: block;">Or enter details manually below</small>
+                </div>
+
+                <div class="form-group">
                     <label>File Name:</label>
-                    <input type="text" id="filename" placeholder="e.g., document.txt">
+                    <input type="text" id="filename" placeholder="e.g., document.txt" onchange="updateFileInfo()">
                 </div>
 
                 <div class="form-group">
                     <label>File Size (blocks):</label>
-                    <input type="number" id="fileSize" placeholder="e.g., 100" min="1">
+                    <input type="number" id="fileSize" placeholder="e.g., 100" min="1" onchange="updateFileInfo()">
+                    <small id="fileSizeInfo" style="color: #666; margin-top: 5px; display: block;"></small>
                 </div>
 
                 <button onclick="allocateFile()">Allocate File</button>
@@ -376,6 +423,76 @@
             }
         }
 
+        // Block size in bytes (default: 512 bytes per block)
+        let BLOCK_SIZE = 512;
+
+        function getBlockSize() {
+            return parseInt(document.getElementById('blockSize').value) || 512;
+        }
+
+        function updateBlockSize() {
+            BLOCK_SIZE = getBlockSize();
+            // If a file is selected, recalculate
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput.files.length > 0) {
+                handleFileSelect({ target: fileInput });
+            }
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) {
+                return;
+            }
+
+            // Extract filename
+            const filename = file.name;
+            
+            // Get current block size
+            const blockSize = getBlockSize();
+            
+            // Calculate size in blocks
+            const fileSizeBytes = file.size;
+            const fileSizeBlocks = Math.ceil(fileSizeBytes / blockSize);
+            
+            // Update form fields
+            document.getElementById('filename').value = filename;
+            document.getElementById('fileSize').value = fileSizeBlocks;
+            
+            // Update display
+            document.getElementById('selectedFileName').textContent = `${filename} (${formatBytes(fileSizeBytes)})`;
+            document.getElementById('selectedFileName').style.background = '#e8f5e9';
+            document.getElementById('selectedFileName').style.color = '#2e7d32';
+            document.getElementById('selectedFileName').style.fontWeight = '500';
+            
+            // Show file info
+            const sizeInfo = formatBytes(fileSizeBytes);
+            document.getElementById('fileSizeInfo').textContent = 
+                `File size: ${sizeInfo} → ${fileSizeBlocks} blocks (${blockSize} bytes/block)`;
+            document.getElementById('fileSizeInfo').style.color = '#28a745';
+            document.getElementById('fileSizeInfo').style.fontWeight = '500';
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function updateFileInfo() {
+            // Clear file selection if user manually edits
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput.files.length > 0) {
+                // User is manually editing, clear file selection
+                fileInput.value = '';
+                document.getElementById('selectedFileName').textContent = 'No file selected';
+                document.getElementById('selectedFileName').style.background = '#f8f9fa';
+                document.getElementById('fileSizeInfo').textContent = '';
+            }
+        }
+
         async function allocateFile() {
             const filename = document.getElementById('filename').value.trim();
             const size = parseInt(document.getElementById('fileSize').value);
@@ -421,6 +538,10 @@
                     // Clear form
                     document.getElementById('filename').value = '';
                     document.getElementById('fileSize').value = '';
+                    document.getElementById('fileInput').value = '';
+                    document.getElementById('selectedFileName').textContent = 'No file selected';
+                    document.getElementById('selectedFileName').style.background = '#f8f9fa';
+                    document.getElementById('fileSizeInfo').textContent = '';
                     
                     // Refresh statistics and files
                     loadStatistics();
